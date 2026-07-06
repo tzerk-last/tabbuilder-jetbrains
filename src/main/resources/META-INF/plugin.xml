@@ -25,6 +25,8 @@
                     factoryClass="dev.meikuto.toolwindow.TabBuilderToolWindowFactory"
                     icon="AllIcons.Toolwindows.ToolWindowPalette"/>
 
+        <notificationGroup id="TabBuilder" displayType="BALLOON" />
+
         <applicationConfigurable parentId="tools"
                                  instance="dev.meikuto.settings.TabBuilderConfigurable"
                                  id="dev.meikuto.settings.TabBuilderConfigurable"

@@ -1,4 +1,5 @@
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -17,5 +18,11 @@ dependencies {
 
         // Add plugin dependencies for compilation here, for example:
         // bundledPlugin("com.intellij.java")
+    }
+}
+
+tasks.named<PrepareSandboxTask>("prepareSandbox") {
+    from(project.file("engine")) {
+        into("TabBuilder-jetbrains/engine")
     }
 }

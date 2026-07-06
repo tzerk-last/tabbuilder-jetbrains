@@ -19,7 +19,7 @@ class TabBuilderToolWindowFactory : ToolWindowFactory, DumbAware {
     override fun shouldBeAvailable(project: Project) = true
 
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
-        val viewModel = TabBuilderViewModel(TabBuilderEngine())
+        val viewModel = TabBuilderViewModel(TabBuilderEngine(project))
         val form = TabBuilderForm(project, viewModel, toolWindow.disposable)
 
         val content = ContentFactory.getInstance().createContent(form.component, "", false)

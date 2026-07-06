@@ -1,8 +1,10 @@
 package dev.meikuto.viewmodel
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.ui.Messages
 import dev.meikuto.engine.EngineEvent
 import dev.meikuto.engine.EngineGateway
+import dev.meikuto.engine.GenerationConfig
 import dev.meikuto.engine.StepId
 import dev.meikuto.engine.StepState
 import java.util.UUID
@@ -17,8 +19,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  *  - Delegar en EngineGateway y proyectar sus EngineEvent de vuelta al estado.
  *
  * Nunca toca Swing directamente: notifica a los suscriptores SIEMPRE en el
- * EDT (los eventos del motor llegarán desde hilos de proceso en Fase 4).
- * La dependencia fluye en un solo sentido: Form → ViewModel → Engine.
+ * EDT. La dependencia fluye en un solo sentido: Form → ViewModel → Engine.
  */
 class TabBuilderViewModel(private val engine: EngineGateway) {
 
@@ -26,6 +27,7 @@ class TabBuilderViewModel(private val engine: EngineGateway) {
     private var state = TabBuilderState()
 
     private val listeners = CopyOnWriteArrayList<(TabBuilderState) -> Unit>()
+    private val installLogListeners = CopyOnWriteArrayList<(String) -> Unit>()
 
     /** requestId del preflight vigente: respuestas obsoletas se descartan. */
     @Volatile
@@ -39,12 +41,16 @@ class TabBuilderViewModel(private val engine: EngineGateway) {
         listener(state)
     }
 
+    /** Registra un receptor para líneas de log del proceso de generación. */
+    fun addInstallLogListener(listener: (String) -> Unit) {
+        installLogListeners += listener
+    }
+
     // ─── Mutaciones desde el formulario ──────────────────────────────────────
 
     fun onProjectNameChanged(value: String) = update { it.copy(projectName = value) }
 
     fun onFrameworkSelected(id: String?) = update { st ->
-        // Cambiar de framework invalida la arquitectura y el preflight previos.
         val options = st.copy(framework = id).architectureOptions
         st.copy(
             framework = id,
@@ -70,13 +76,11 @@ class TabBuilderViewModel(private val engine: EngineGateway) {
 
     // ─── Acciones que delegan en el motor ────────────────────────────────────
 
-    /** Pide los catálogos al motor (Fase 3: responde error explicativo). */
     fun loadCapabilities() {
         update { it.copy(errors = emptyList()) }
         engine.loadCapabilities(::onEngineEvent)
     }
 
-    /** Preflight del combo seleccionado. */
     fun checkRequirements() {
         val st = state
         val frameworkId = st.framework ?: return
@@ -84,6 +88,33 @@ class TabBuilderViewModel(private val engine: EngineGateway) {
         activeCheckId = requestId
         update { it.copy(checking = true, errors = emptyList(), requirementsOk = null) }
         engine.checkRequirements(frameworkId, st.architecture, requestId, ::onEngineEvent)
+    }
+
+    fun generate() {
+        val st = state
+        val fw = st.framework ?: return
+        val devops = when {
+            st.docker -> "docker"
+            st.githubActions -> "github-actions"
+            else -> "none"
+        }
+        val config = GenerationConfig(
+            projectName = st.projectName,
+            frameworkId = fw,
+            templateId = st.architecture ?: "standard",
+            architectureId = st.architecture ?: "standard",
+            database = st.database ?: "none",
+            devops = devops,
+            targetFolder = st.location,
+        )
+        update {
+            it.copy(
+                generating = true,
+                errors = emptyList(),
+                progress = StepId.entries.associateWith { StepState.PENDING },
+            )
+        }
+        engine.generate(config, ::onEngineEvent)
     }
 
     // ─── Proyección de eventos del motor sobre el estado ─────────────────────
@@ -97,8 +128,6 @@ class TabBuilderViewModel(private val engine: EngineGateway) {
             }
 
             is EngineEvent.RequirementsResult -> {
-                // Descarta respuestas de un check superado por otro más reciente
-                // (mismo criterio que el webview de VS Code con requestId).
                 if (event.requestId != null && event.requestId != activeCheckId) return
                 update {
                     it.copy(checking = false, requirements = event.tools, requirementsOk = event.ok)
@@ -121,8 +150,30 @@ class TabBuilderViewModel(private val engine: EngineGateway) {
                 it.copy(generating = false, errors = it.errors + event.warning)
             }
 
-            // Ready / InstallStep / InstallLog / RollbackOffer / Unknown:
-            // los consumirá GenerationPanel + consola en la Fase 4.
+            is EngineEvent.InstallLog -> {
+                val line = event.line
+                val app = ApplicationManager.getApplication()
+                if (app == null || app.isDispatchThread) {
+                    installLogListeners.forEach { it(line) }
+                } else {
+                    app.invokeLater { installLogListeners.forEach { it(line) } }
+                }
+            }
+
+            is EngineEvent.RollbackOffer -> {
+                val path = event.path
+                ApplicationManager.getApplication().invokeLater {
+                    val confirmed = Messages.showYesNoDialog(
+                        "El proyecto en \"$path\" fue creado parcialmente.\n\n¿Deseas eliminar los archivos creados?",
+                        "Rollback del proyecto",
+                        "Eliminar",
+                        "Conservar",
+                        Messages.getQuestionIcon(),
+                    ) == Messages.YES
+                    engine.respondRollback(confirmed)
+                }
+            }
+
             else -> Unit
         }
     }

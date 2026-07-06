@@ -47,10 +47,6 @@ data class TabBuilderState(
     val canValidate: Boolean
         get() = framework != null && !checking && !generating
 
-    /**
-     * Fase 3: SIEMPRE false — el botón Generar queda deshabilitado por regla
-     * del plan. Fase 4 lo derivará de (formulario completo && !generating).
-     */
     val canGenerate: Boolean
-        get() = false
+        get() = projectName.isNotBlank() && framework != null && location.isNotBlank() && !generating && !checking
 }

@@ -1,5 +1,6 @@
 package dev.meikuto.presentation
 
+import com.intellij.execution.ui.ConsoleViewContentType
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.project.Project
@@ -93,6 +94,9 @@ class TabBuilderForm(
     init {
         wireListeners()
         viewModel.subscribe(::render)
+        viewModel.addInstallLogListener { line ->
+            generationPanel.console.print(line + "\n", ConsoleViewContentType.NORMAL_OUTPUT)
+        }
     }
 
     // ── Layout (Kotlin UI DSL) ───────────────────────────────────────────────
@@ -114,10 +118,10 @@ class TabBuilderForm(
         row {
             button("Validar requisitos") { viewModel.checkRequirements() }
                 .applyToComponent { validateButton = this }
-            button("Generar") { /* Fase 4 */ }
+            button("Generar") { viewModel.generate() }
                 .applyToComponent {
                     generateButton = this
-                    isEnabled = false // regla de Fase 3: deshabilitado
+                    isEnabled = false
                 }
         }
 

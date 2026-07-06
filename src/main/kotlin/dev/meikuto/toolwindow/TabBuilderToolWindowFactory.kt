@@ -24,5 +24,6 @@ class TabBuilderToolWindowFactory : ToolWindowFactory, DumbAware {
 
         val content = ContentFactory.getInstance().createContent(form.component, "", false)
         toolWindow.contentManager.addContent(content)
+        viewModel.loadCapabilities()
     }
 }

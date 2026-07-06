@@ -1,0 +1,7 @@
+{
+  "name": "tabbuilder-engine",
+  "version": "1.0.0-SNAPSHOT",
+  "description": "TabBuilder JS engine — motor headless para el plugin de JetBrains",
+  "main": "bridge/main.js",
+  "private": true
+}

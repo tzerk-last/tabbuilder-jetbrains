@@ -7,11 +7,10 @@ import com.intellij.execution.process.OSProcessHandler
 import com.intellij.execution.process.ProcessEvent
 import com.intellij.execution.process.ProcessListener
 import com.intellij.execution.process.ProcessOutputTypes
-import com.intellij.ide.plugins.PluginManagerCore
+import com.intellij.ide.plugins.cl.PluginAwareClassLoader
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.SystemInfo
@@ -84,7 +83,7 @@ object EngineLocator {
             if (dir.isDirectory && dir.resolve("bridge/main.js").exists()) return dir
         }
 
-        val plugin = PluginManagerCore.getPlugin(PluginId.getId("dev.meikuto.TabBuilder-jetbrains"))
+        val plugin = (EngineLocator::class.java.classLoader as? PluginAwareClassLoader)?.pluginDescriptor
         if (plugin != null) {
             val dir = plugin.pluginPath.resolve("engine").toFile()
             if (dir.isDirectory && dir.resolve("bridge/main.js").exists()) return dir

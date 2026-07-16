@@ -1,7 +1,7 @@
 package dev.meikuto.presentation
 
 import com.intellij.icons.AllIcons
-import com.intellij.ui.AnimatedIcon
+
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBFont
@@ -46,7 +46,7 @@ object Components {
      */
     fun stepIcon(state: StepState): Icon = when (state) {
         StepState.PENDING -> AllIcons.RunConfigurations.TestNotRan
-        StepState.RUNNING -> AnimatedIcon.Default()
+        StepState.RUNNING -> AllIcons.Process.Step_1
         StepState.DONE -> AllIcons.General.InspectionsOK
         StepState.WARN -> AllIcons.General.Warning
         StepState.ERROR -> AllIcons.General.Error

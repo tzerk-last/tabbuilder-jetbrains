@@ -62,7 +62,7 @@ class TabBuilderForm(
     private val locationField = TextFieldWithBrowseButton().apply {
         addBrowseFolderListener(
             project,
-            FileChooserDescriptorFactory.createSingleFolderDescriptor()
+            FileChooserDescriptorFactory.singleDir()
                 .withTitle("Selecciona la carpeta de destino"),
         )
     }

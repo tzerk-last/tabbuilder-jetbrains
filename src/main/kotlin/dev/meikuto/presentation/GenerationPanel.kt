@@ -5,9 +5,10 @@ import com.intellij.execution.ui.ConsoleView
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
-import com.intellij.ui.HideableDecorator
+import com.intellij.icons.AllIcons
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBPanel
+import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import dev.meikuto.engine.StepId
 import dev.meikuto.engine.StepState
@@ -69,10 +70,24 @@ class GenerationPanel(project: Project, parentDisposable: Disposable) {
             preferredSize = Dimension(0, JBUI.scale(180))
             add(console.component, BorderLayout.CENTER)
         }
-        val decoratorHost = JPanel(BorderLayout())
-        HideableDecorator(decoratorHost, "Salida del proceso", false).apply {
-            setContentComponent(consoleHost)
-            setOn(false) // colapsada por defecto; el usuario la abre a demanda
+        var consoleExpanded = false
+        val headerLabel = JBLabel("Salida del proceso", AllIcons.General.ArrowRight, SwingConstants.LEFT).apply {
+            font = JBFont.label().asBold()
+            border = JBUI.Borders.empty(4, 0)
+            cursor = java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR)
+        }
+        consoleHost.isVisible = false
+        headerLabel.addMouseListener(object : java.awt.event.MouseAdapter() {
+            override fun mouseClicked(e: java.awt.event.MouseEvent) {
+                consoleExpanded = !consoleExpanded
+                consoleHost.isVisible = consoleExpanded
+                headerLabel.icon = if (consoleExpanded) AllIcons.General.ArrowDown else AllIcons.General.ArrowRight
+                consoleHost.parent?.revalidate()
+            }
+        })
+        val decoratorHost = JBPanel<JBPanel<*>>(BorderLayout()).apply {
+            add(headerLabel, BorderLayout.NORTH)
+            add(consoleHost, BorderLayout.CENTER)
         }
 
         root.add(progressSection, BorderLayout.NORTH)

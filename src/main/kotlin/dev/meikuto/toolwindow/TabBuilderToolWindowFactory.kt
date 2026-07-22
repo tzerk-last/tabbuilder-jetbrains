@@ -25,8 +25,7 @@ class TabBuilderToolWindowFactory : ToolWindowFactory, DumbAware {
         viewModel.loadCapabilities()
     }
 
-    // Explicit overrides prevent the Kotlin compiler from generating ACC_BRIDGE methods
-    // that delegate to the deprecated/experimental ToolWindowFactory default implementations.
+    override suspend fun isApplicableAsync(project: Project): Boolean = shouldBeAvailable(project)
 
     @Suppress("OVERRIDE_DEPRECATION")
     override fun isApplicable(project: Project): Boolean = shouldBeAvailable(project)

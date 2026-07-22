@@ -21,6 +21,14 @@ dependencies {
     }
 }
 
+// IntelliJ Platform Gradle Plugin Extension - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-extension.html
+// Publishing configuration - read more: https://plugins.jetbrains.com/docs/intellij/publishing-plugin.html
+intellijPlatform {
+    publishing {
+        token = providers.environmentVariable("INTELLIJ_PLATFORM_PUBLISHING_TOKEN")
+    }
+}
+
 tasks.named<PrepareSandboxTask>("prepareSandbox") {
     from(project.file("engine")) {
         into("TabBuilder-jetbrains/engine")
